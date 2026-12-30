@@ -1,0 +1,86 @@
+{
+  const root = document.documentElement, all = (s, r = document) => [...r.querySelectorAll(s)], one = s => document.querySelector(s);
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, system = matchMedia('(prefers-color-scheme:dark)'), ink = one('.name svg'), pen = 2600;
+  const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : system.matches, words = { ar: ['داكن', 'فاتح'], en: ['Dark', 'Light'] }, mode = one('.mode');
+  const label = () => mode.textContent = words[root.lang][+dark()];
+  mode.addEventListener('click', () => { root.dataset.theme = dark() ? 'light' : 'dark'; root.style.setProperty('color-scheme', root.dataset.theme, 'important'); try { localStorage.setItem('mode', root.dataset.theme); } catch {} });
+  new MutationObserver(label).observe(root, { attributes: true, attributeFilter: ['data-theme', 'lang'] }); system.addEventListener('change', label); label();
+
+  const speak = to => {
+    root.lang = to; root.dir = to === 'ar' ? 'rtl' : 'ltr';
+    all('[data-ar]').forEach(n => n.textContent = n.dataset[to]); all('img').forEach(n => n.alt = to === 'ar' ? n.dataset.altAr : n.dataset.altEn);
+    const l = one('.lang'); l.lang = to === 'en' ? 'ar' : 'en'; l.textContent = to === 'en' ? 'ع' : 'EN'; l.ariaLabel = to === 'en' ? 'العربية' : 'English';
+  };
+  let kept; try { kept = localStorage.getItem('lang'); } catch {} speak(kept || (/^ar/i.test(navigator.language) ? 'ar' : 'en'));
+  one('.lang').addEventListener('click', e => { speak(e.target.lang); try { localStorage.setItem('lang', root.lang); } catch {} });
+
+  const seen = new IntersectionObserver(list => list.forEach(x => { if (x.isIntersecting) { x.target.classList.add('on'); seen.unobserve(x.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  all('.fade').forEach(n => seen.observe(n));
+
+  // Writes one lettering. A steady line that starts softly and settles; the ink fades up and the dots come last.
+  const runs = new WeakMap();
+  function write(svg, wait, pen) {
+    const id = (runs.get(svg) || 0) + 1, face = svg.querySelector('.ink'), strokes = all('mask path', svg), total = strokes.reduce((t, s) => t + +s.dataset.l, 0); let sum = 0;
+    runs.set(svg, id);
+    const ease = p => p < .5 ? Math.sqrt(p / 2) * .5 + p * .5 : 1 - (Math.sqrt((1 - p) / 2) * .5 + (1 - p) * .5);
+    face.setAttribute('mask', `url(#${svg.querySelector('mask').id})`);
+    const jobs = strokes.flatMap(s => {
+      const from = wait + ease(sum / total) * pen; sum += +s.dataset.l; const to = wait + ease(sum / total) * pen, dot = s.classList.contains('dot');
+      s.getAnimations().forEach(a => a.cancel());
+      const fade = s.animate([{ strokeOpacity: 0 }, { strokeOpacity: 1 }], { delay: dot ? wait + pen + 200 : from, duration: dot ? 600 : to - from + 700, easing: 'ease-out', fill: 'both' });
+      if (dot) { s.setAttribute('stroke-linecap', 'round'); return [fade]; }
+      s.setAttribute('stroke-dasharray', '1 1');
+      return [fade, s.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { delay: from, duration: Math.max(to - from, 30), fill: 'both' })];
+    });
+    Promise.all(jobs.map(j => j.finished)).then(() => { if (id === runs.get(svg)) face.removeAttribute('mask'); }).catch(() => {});
+  }
+  if (ink) one('.name').addEventListener('click', () => { if (!calm) write(ink, 0, pen); });
+  if (ink && !calm) {
+    all('i').forEach(l => { const v = l.className === 'v', n = +l.style.getPropertyValue('--n');
+      l.animate([{ transform: v ? 'scaleY(0)' : 'scaleX(0)' }, { transform: 'none' }], { duration: 800, delay: n * 20, easing: 'cubic-bezier(.6,0,.1,1)', fill: 'backwards' }); });
+    all('.late').forEach((n, k) => n.animate([{ opacity: 0 }, { opacity: 1 }], { delay: scrollY > 100 ? 0 : 700 + pen + k * 250, duration: 1100, easing: 'ease', fill: 'backwards' }));
+    write(ink, 700, pen);
+  }
+
+  // The wall never ends: the wording is written first, then three lanes of work drift at their own pace. The copy that closes each loop is hidden from readers.
+  const reel = one('.reel');
+  if (reel) {
+    const hold = one('.hold'), narrow = matchMedia('(max-width:760px)'), items = all('.lane', reel).map(l => [...l.children]); let lanes = [], still = false, last = 0, pace = 0;
+    const lay = () => {
+      const set = narrow.matches ? [items[0].concat(items[2].filter((_, k) => k % 2)), items[1].concat(items[2].filter((_, k) => !(k % 2)))] : items;
+      reel.replaceChildren(); reel.style.setProperty('--lanes', set.length);
+      lanes = set.map((list, k) => {
+        const ul = document.createElement('ul'); ul.className = 'lane'; ul.append(...list);
+        if (!calm) list.forEach(li => { const c = li.cloneNode(true); c.ariaHidden = 'true'; ul.append(c); });
+        reel.append(ul); return { ul, y: lanes[k]?.y ?? .12 * k, v: [26, -19, 32][k] };
+      });
+    };
+    lay(); narrow.addEventListener('change', lay);
+    if (calm) reel.classList.add('on');
+    else {
+      const words = () => all('.say').find(s => s.getAttribute('lang') === root.lang); let shown = false;
+      words().classList.add('on'); write(words(), 150, 2000);
+      setTimeout(() => { shown = true; reel.classList.add('on'); all('.say').forEach(s => s.classList.remove('on')); }, 3300);
+      const step = now => {
+        const dt = Math.min(now - last, 60) / 1000; last = now; pace += ((shown && !still ? 1 : 0) - pace) * Math.min(1, dt * 2.2);
+        for (const l of lanes) { const h = l.ul.offsetHeight / 2; if (h) { l.y = (((l.y * h + l.v * pace * dt) / h) % 1 + 1) % 1; l.ul.style.transform = `translate3d(0,${(-l.y * h).toFixed(2)}px,0)`; } }
+        requestAnimationFrame(step);
+      };
+      const names = () => hold.textContent = root.lang === 'ar' ? (still ? 'تشغيل' : 'إيقاف') : (still ? 'Play' : 'Pause');
+      hold.hidden = false; names(); hold.addEventListener('click', () => { still = !still; names(); }); new MutationObserver(names).observe(root, { attributes: true, attributeFilter: ['lang'] });
+      requestAnimationFrame(now => { last = now; step(now); });
+    }
+  }
+
+  const form = one('form');
+  if (form) form.addEventListener('submit', async e => {
+    e.preventDefault(); const note = one('.note'), say = k => note.textContent = note.dataset[k + (root.lang === 'ar' ? 'Ar' : 'En')], bad = [...form.elements].filter(f => f.willValidate && !f.checkValidity());
+    for (const f of form.elements) f.removeAttribute('aria-invalid');
+    if (bad.length) { bad.forEach(f => f.setAttribute('aria-invalid', 'true')); bad[0].focus(); return say('check'); }
+    try {
+      const reply = await fetch(form.action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...Object.fromEntries(new FormData(form)), lang: root.lang }) });
+      if (!reply.ok) throw 0; form.reset(); say('sent');
+    } catch { say('failed'); }
+  });
+}
+(() => { const go = () => document.querySelectorAll('.lane video').forEach(v => { v.muted = true; if (v.paused) v.play().catch(() => {}); }); addEventListener('load', go); [600, 2500, 5000].forEach(t => setTimeout(go, t)); document.addEventListener('visibilitychange', go); })();
