@@ -72,15 +72,14 @@
     }
   }
 
-  const form = one('form');
-  if (form) form.addEventListener('submit', async e => {
-    e.preventDefault(); const note = one('.note'), say = k => note.textContent = note.dataset[k + (root.lang === 'ar' ? 'Ar' : 'En')], bad = [...form.elements].filter(f => f.willValidate && !f.checkValidity());
+  all('form').forEach(form => form.addEventListener('submit', async e => {
+    e.preventDefault(); const note = form.querySelector('.note'), say = k => note.textContent = note.dataset[k + (root.lang === 'ar' ? 'Ar' : 'En')], bad = [...form.elements].filter(f => f.willValidate && !f.checkValidity());
     for (const f of form.elements) f.removeAttribute('aria-invalid');
     if (bad.length) { bad.forEach(f => f.setAttribute('aria-invalid', 'true')); bad[0].focus(); return say('check'); }
     try {
       const reply = await fetch(form.action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...Object.fromEntries(new FormData(form)), lang: root.lang }) });
       if (!reply.ok) throw 0; form.reset(); say('sent');
     } catch { say('failed'); }
-  });
+  }));
 }
 (() => { const go = () => document.querySelectorAll('.lane video').forEach(v => { v.muted = true; if (v.paused) v.play().catch(() => {}); }); addEventListener('load', go); [600, 2500, 5000].forEach(t => setTimeout(go, t)); document.addEventListener('visibilitychange', go); })();
