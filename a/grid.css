@@ -73,3 +73,4 @@ body,button,input,textarea,.mailto,[lang=en] .foot h1,[lang=en] footer h2{font-f
 @media(prefers-reduced-motion:reduce){.menu,.menu nav a,.burger b{transition:none!important}}
 .tools .mode,.tools .lang{margin:0}
 @media(max-width:760px){.menu nav a{font-size:clamp(46px,min(10dvh,15vw),72px)}[lang=ar] .menu nav a{font-size:clamp(42px,min(8.6dvh,13.5vw),64px)}}
+.menu:focus{outline:none}

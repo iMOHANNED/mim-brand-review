@@ -89,7 +89,7 @@
 // Full-page menu: two lines open it, the same two lines close it.
 (() => { const d = document.querySelector('.menu'), open = document.querySelector('header .burger'), shut = d.querySelector('.shut'), root = document.documentElement;
   const close = () => { if (!d.open) return; d.classList.remove('on'); setTimeout(() => d.close(), matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 320); };
-  open.addEventListener('click', () => { d.showModal(); requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('on'))); });
+  open.addEventListener('click', () => { d.showModal(); d.focus(); requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('on'))); });
   shut.addEventListener('click', close); d.addEventListener('cancel', e => { e.preventDefault(); close(); });
   d.querySelectorAll('a[aria-current]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); close(); }));
   const name = () => document.querySelectorAll('.burger').forEach(b => b.ariaLabel = b.dataset['label' + (root.lang === 'ar' ? 'Ar' : 'En')]); name(); new MutationObserver(name).observe(root, { attributes: true, attributeFilter: ['lang'] }); })();
