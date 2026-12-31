@@ -28,8 +28,10 @@
   const load = n => n.tagName === 'VIDEO' ? (n.src ||= n.dataset.src, n.preload = 'auto', new Promise(r => n.readyState > 2 ? r() : n.addEventListener('canplay', r, { once: true }))) : (n.src ||= n.dataset.src, n.decode().catch(() => {}));
   const near = n => { const b = n.parentElement.getBoundingClientRect(); return b.bottom > -300 && b.top < innerHeight + 300 && b.right > -200 && b.left < innerWidth + 200; };
   const pair = () => { const a = $('.hero video.n'), b = $('.hero video.d'); if (b && b.src && !calm) { b.currentTime = a.currentTime; run(b); } };
+  // The browser's own bar takes the colour of the page. Safari reads it again only when the page moves, so it is moved one pixel and back
+  const tint = day => { const c = day ? '#ECEBE9' : '#000000'; $$('meta[name=theme-color]').forEach(m => m.remove()); const m = document.createElement('meta'); m.name = 'theme-color'; m.content = c; document.head.append(m); setTimeout(() => { const y = scrollY; scrollTo(0, y + 1); requestAnimationFrame(() => requestAnimationFrame(() => scrollTo(0, y))); }, 340); };
   let turn = 0; const set = (day, first) => { const id = ++turn; try { localStorage.setItem('ilock', day ? 'day' : 'night'); } catch {} sun.ariaChecked = String(day);
-    const show = () => { if (id !== turn) return; root.classList.toggle('day', day); };
+    const show = () => { if (id !== turn) return; root.classList.toggle('day', day); tint(day); };
     if (!day) return void show();
     const now = twin.filter(near), rest = twin.filter(n => !now.includes(n)), mark = n => load(n).then(() => { n.classList.add('in'); if (n.tagName === 'VIDEO') pair(); });
     Promise.all([Promise.race([Promise.all(now.map(mark)), new Promise(r => setTimeout(r, 1500))])]).then(() => { show(); rest.forEach(n => n.tagName === 'IMG' ? eye.observe(n.parentElement) : mark(n)); }); };
