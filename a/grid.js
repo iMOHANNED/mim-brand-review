@@ -78,7 +78,7 @@
     if (bad.length) { bad.forEach(f => f.setAttribute('aria-invalid', 'true')); bad[0].focus(); return say('check'); }
     try {
       const reply = await fetch(form.action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...Object.fromEntries(new FormData(form)), lang: root.lang }) });
-      if (!reply.ok) throw 0; form.reset(); say('sent');
+      if (!reply.ok) throw 0; form.reset(); say('sent'); window.__tell?.('Message sent');
     } catch { say('failed'); }
   }));
 }
@@ -93,3 +93,12 @@
   shut.addEventListener('click', close); d.addEventListener('cancel', e => { e.preventDefault(); close(); });
   d.querySelectorAll('a[aria-current]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); close(); }));
   const name = () => document.querySelectorAll('.burger').forEach(b => b.ariaLabel = b.dataset['label' + (root.lang === 'ar' ? 'Ar' : 'En')]); name(); new MutationObserver(name).observe(root, { attributes: true, attributeFilter: ['lang'] }); })();
+// Counting: which page, which button, how long. No cookies, nothing personal. The owner's own visits are left out.
+(() => { if (location.hostname !== 'imohanned.com') return; const root = document.documentElement, p = location.pathname, send = o => { try { navigator.sendBeacon('/api/hit', new Blob([JSON.stringify({ p, g: root.lang, ...o })], { type: 'text/plain' })); } catch {} };
+  let r = ''; try { r = document.referrer && new URL(document.referrer).hostname; } catch {} if (r === location.hostname) r = ''; const via = new URLSearchParams(location.search).get('utm_source'); send({ k: 'view', r: via || r || null });
+  const tell = l => l && send({ k: 'click', l }); window.__tell = tell;
+  document.addEventListener('click', e => { const n = e.target.closest?.('a,button,.lane li,.name'); if (!n) return; if (n.matches('a')) { const u = new URL(n.href); return tell(u.protocol === 'mailto:' ? 'Email address' : u.origin === location.origin ? 'Go to ' + (u.pathname === '/' ? 'home' : u.pathname.slice(1)) : (n.dataset.en || u.hostname.replace('www.', ''))); }
+    if (n.matches('.name')) return tell('Play the name'); if (n.matches('.lane li')) { const m = n.querySelector('[src]'); return tell('Work: ' + (/r-([a-z0-9]+)/.exec(m?.currentSrc || m?.src || '')?.[1] || 'piece')); }
+    if (n.dataset.open) return tell('Lab: open ' + n.dataset.open); if (n.dataset.do) return tell(n.dataset.do === 'new' ? 'Lab: new design' : n.dataset.do === 'css' ? 'Lab: copy CSS' : 'Lab: download ' + (n.dataset.do === 'story' ? 'story' : n.dataset.do.toUpperCase()));
+    if (n.matches('.burger:not(.shut)')) tell('Open menu'); else if (n.matches('.mode')) tell('Light or dark'); else if (n.matches('.lang')) tell('Change language'); }, true);
+  let from = performance.now(); const leave = () => { if (from === null) return; const s = (performance.now() - from) / 1000; from = null; if (s >= 1) send({ k: 'time', s }); }; document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); else from = performance.now(); }); addEventListener('pagehide', leave); })();
