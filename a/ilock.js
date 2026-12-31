@@ -6,7 +6,6 @@
   const say = (t, s1 = 1, s2 = 1.25) => { const [a, b] = t.split('|'), p = row(a, 0, b ? s1 : s2); if (!b) return [p[0], p[1], 7 * s2]; const q = row(b, 10 * s1, s2); return [p[0] + q[0], Math.max(p[1], q[1]), 10 * s1 + 7 * s2]; };
   const dm = (n, t) => { const [o, w, h] = say(t); n.innerHTML = o; n.setAttribute('viewBox', `0 0 ${Math.max(w, 44)} ${h}`); n.setAttribute('preserveAspectRatio', 'xMidYMid'); };
   $$('.dm').forEach(n => dm(n, n.dataset.t));
-  $$('.dmk').forEach(n => { const [o, w] = row(n.dataset.t, 0, 4.4); n.innerHTML = o; n.setAttribute('transform', `translate(${92 - w / 2} 80)`); });
 
   // Clips play only on screen, and load just before
   const clips = $$('.case video.n'), seen = new Set(), run = v => { v.muted = true; if (v.paused) v.play().catch(() => {}); };
@@ -24,16 +23,16 @@
   addEventListener('pointermove', e => { if (!down) return; const d = e.clientX - down.x; moved = Math.max(moved, Math.abs(d)); if (moved > 5) { pass.classList.add('drag'); x = down.o + d; vel = (e.clientX - down.l) / Math.max(1, e.timeStamp - down.t); down.l = e.clientX; down.t = e.timeStamp; } });
   const up = () => { down = null; pass.classList.remove('drag'); }; addEventListener('pointerup', up); addEventListener('pointercancel', up); });
 
-  // Night and day. The key goes over in the dark, it lands, and the page has the other light
-  const root = document.documentElement, sun = $('.sun'), k = $('.k', sun), pg = $('.pg', k), icons = { locked: $('.keys [data-k=locked] .pg').innerHTML, open: $('.keys [data-k=open] .pg').innerHTML }, twin = $$('.pr>.d');
+  // Dark and light. The pictures in view are ready first, then everything turns together
+  const root = document.documentElement, sun = $('.sun'), twin = $$('.pr>.d');
   const load = n => n.tagName === 'VIDEO' ? (n.src ||= n.dataset.src, n.preload = 'auto', new Promise(r => n.readyState > 2 ? r() : n.addEventListener('canplay', r, { once: true }))) : (n.src ||= n.dataset.src, n.decode().catch(() => {}));
   const near = n => { const b = n.parentElement.getBoundingClientRect(); return b.bottom > -300 && b.top < innerHeight + 300 && b.right > -200 && b.left < innerWidth + 200; };
   const pair = () => { const a = $('.hero video.n'), b = $('.hero video.d'); if (b && b.src && !calm) { b.currentTime = a.currentTime; run(b); } };
-  let turn = 0; const set = (day, first) => { const id = ++turn; try { localStorage.setItem('ilock', day ? 'day' : 'night'); } catch {} sun.ariaChecked = String(day); k.classList.add('dark'); k.style.setProperty('--x', day ? '233px' : '97px'); pg.style.transform = day ? '' : 'translateX(146px)';
-    const show = () => { if (id !== turn) return; root.classList.toggle('day', day); k.dataset.k = day ? 'open' : 'locked'; pg.innerHTML = icons[k.dataset.k]; k.classList.remove('dark'); };
-    if (!day) return void setTimeout(show, first || calm ? 0 : 380);
+  let turn = 0; const set = (day, first) => { const id = ++turn; try { localStorage.setItem('ilock', day ? 'day' : 'night'); } catch {} sun.ariaChecked = String(day);
+    const show = () => { if (id !== turn) return; root.classList.toggle('day', day); };
+    if (!day) return void show();
     const now = twin.filter(near), rest = twin.filter(n => !now.includes(n)), mark = n => load(n).then(() => { n.classList.add('in'); if (n.tagName === 'VIDEO') pair(); });
-    Promise.all([Promise.race([Promise.all(now.map(mark)), new Promise(r => setTimeout(r, 1500))]), new Promise(r => setTimeout(r, first || calm ? 0 : 380))]).then(() => { show(); rest.forEach(n => n.tagName === 'IMG' ? eye.observe(n.parentElement) : mark(n)); }); };
+    Promise.all([Promise.race([Promise.all(now.map(mark)), new Promise(r => setTimeout(r, 1500))])]).then(() => { show(); rest.forEach(n => n.tagName === 'IMG' ? eye.observe(n.parentElement) : mark(n)); }); };
   const eye = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const n = $('.d', e.target); eye.unobserve(e.target); load(n).then(() => n.classList.add('in')); }), { rootMargin: '900px 1200px' });
   sun.addEventListener('click', () => set(!root.classList.contains('day'))); set(root.classList.contains('day'), true); setInterval(() => { const a = $('.hero video.n'), b = $('.hero video.d'); if (root.classList.contains('day') && b && b.src && Math.abs(a.currentTime - b.currentTime) > .12 && seen.has(a)) b.currentTime = a.currentTime; }, 2000);
   new MutationObserver(() => sun.ariaLabel = sun.dataset[root.lang === 'ar' ? 'labelAr' : 'labelEn']).observe(root, { attributes: true, attributeFilter: ['lang'] });
