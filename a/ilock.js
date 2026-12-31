@@ -9,54 +9,32 @@
   $$('.dmk').forEach(n => { const [o, w] = row(n.dataset.t, 0, 4.4); n.innerHTML = o; n.setAttribute('transform', `translate(${92 - w / 2} 80)`); });
 
   // Clips play only on screen, and load just before
-  const clips = $$('.case video:not(.own)'), seen = new Set(), run = v => { v.muted = true; if (v.paused) v.play().catch(() => {}); };
+  const clips = $$('.case video.n'), seen = new Set(), run = v => { v.muted = true; if (v.paused) v.play().catch(() => {}); };
   if (calm) clips.forEach(v => { v.removeAttribute('autoplay'); v.pause(); });
   else { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.preload = 'auto'; seen.add(e.target); run(e.target); } else { seen.delete(e.target); e.target.pause(); } }), { rootMargin: '200px' });
     clips.forEach(v => io.observe(v)); document.addEventListener('visibilitychange', () => document.hidden || seen.forEach(run)); }
 
-  // The gallery passes slowly. Drag it, or open a frame
-  const pass = $('.pass'), track = $('.track'), cells = $$('.c', track), view = $('.lb'); let half = 0, x = 0, vel = 0, on = false, down = null, moved = 0, last = 0;
-  cells.forEach(c => { const d = c.cloneNode(true); d.tabIndex = -1; d.ariaHidden = 'true'; track.append(d); const v = $('video', d); if (v && !calm) { v.muted = true; new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? run(v) : v.pause())).observe(v); } });
+  // The gallery passes slowly. It can be dragged
+  const pass = $('.pass'), track = $('.track'), cells = $$('.c', track), half_ = 0; let half = 0, x = 0, vel = 0, on = false, down = null, moved = 0, last = 0;
+  cells.forEach(c => { const d = c.cloneNode(true); d.ariaHidden = 'true'; track.append(d); });
   const size = () => { const k = track.children; half = k[cells.length].offsetLeft - k[0].offsetLeft; }; new ResizeObserver(size).observe(track); size();
-  const step = t => { if (!on) return; const dt = Math.min(50, t - last); last = t; if (!down) { vel *= Math.pow(.94, dt / 16); x += vel * dt + (calm || view.open || pass.matches(':hover:not(.touch)') || pass.contains(document.activeElement) && document.activeElement.matches(':focus-visible') ? 0 : -.028 * dt); } if (half) { x = ((x % half) - half) % half; track.style.transform = `translate3d(${x}px,0,0)`; } requestAnimationFrame(step); };
+  const step = t => { if (!on) return; const dt = Math.min(50, t - last); last = t; if (!down) { vel *= Math.pow(.94, dt / 16); x += vel * dt + (calm || pass.matches(':hover:not(.touch)') ? 0 : -.028 * dt); } if (half) { x = ((x % half) - half) % half; track.style.transform = `translate3d(${x}px,0,0)`; } requestAnimationFrame(step); };
   new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) { last = performance.now(); requestAnimationFrame(step); } }).observe(pass);
   pass.addEventListener('pointerdown', e => { if (e.button) return; pass.classList.toggle('touch', e.pointerType === 'touch'); down = { x: e.clientX, o: x, t: e.timeStamp, l: e.clientX }; moved = 0; vel = 0; });
   addEventListener('pointermove', e => { if (!down) return; const d = e.clientX - down.x; moved = Math.max(moved, Math.abs(d)); if (moved > 5) { pass.classList.add('drag'); x = down.o + d; vel = (e.clientX - down.l) / Math.max(1, e.timeStamp - down.t); down.l = e.clientX; down.t = e.timeStamp; } });
   const up = () => { down = null; pass.classList.remove('drag'); }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
-  pass.addEventListener('focusin', e => { const c = e.target.closest('.c'); if (c && c.matches(':focus-visible')) { pass.scrollLeft = 0; x = -c.offsetLeft + 20; } });
-  let at = 0; const show = k => { at = (k + cells.length) % cells.length; const c = cells[at], ar = document.documentElement.lang === 'ar', s = $('.lbs', view); s.replaceChildren(); let n;
-    if (+c.dataset.v) { n = document.createElement('video'); n.src = `/a/ilc-${c.dataset.n}.mp4`; n.muted = n.loop = n.playsInline = true; n.autoplay = !calm; n.controls = calm; } else { n = new Image; n.src = `/a/ilc-${c.dataset.n}.webp`; n.alt = ar ? c.dataset.lar : c.dataset.len; } s.append(n); $('.lbc p', view).textContent = ar ? c.dataset.lar : c.dataset.len; };
-  track.addEventListener('click', e => { const c = e.target.closest('.c'); if (!c || moved > 5) return; show(+c.dataset.k); view.showModal(); });
-  $('.pv', view).onclick = () => show(at - 1); $('.nx', view).onclick = () => show(at + 1); $('.cl', view).onclick = () => view.close(); view.addEventListener('close', () => $('.lbs', view).replaceChildren());
-  view.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') show(at - 1); if (e.key === 'ArrowRight') show(at + 1); }); let sx = 0; view.addEventListener('touchstart', e => sx = e.touches[0].clientX, { passive: true }); view.addEventListener('touchend', e => { const d = e.changedTouches[0].clientX - sx; if (Math.abs(d) > 50) show(at + (d < 0 ? 1 : -1)); });
 
-  const sh = $('.sheet'), mid = () => { if (sh.scrollWidth > sh.clientWidth + 2) sh.scrollLeft = (sh.scrollWidth - sh.clientWidth) / 2; }; mid(); $('img', sh).addEventListener('load', mid); addEventListener('load', mid);
-
-  // Attempts
-  const tabs = $$('.ls button'), pics = $$('.stk img'), pick = k => { tabs.forEach((t, i) => { t.ariaSelected = String(i === k); t.tabIndex = i === k ? 0 : -1; }); pics.forEach((p, i) => { p.loading = 'eager'; p.classList.toggle('on', i === k); }); };
-  tabs.forEach((t, i) => { t.addEventListener('click', () => pick(i)); t.addEventListener('pointerenter', e => e.pointerType === 'mouse' && pick(i)); t.addEventListener('keydown', e => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); const n = (i + d + tabs.length) % tabs.length; pick(n); tabs[n].focus(); } }); }); pick(0);
-
-  // The live lock. Nothing lights before the key lands, and only one colour shows at a time
-  const rig = $('.rig'), dev = $('.dev'), wheels = $$('.wh', dev), kb = $('.kb', dev), k = $('.k', kb), pg = $('.pg', k), bow = $('.bow', dev), ro = $('.ro', dev), own = $('.dm.own'), ty = $('.ty'), WANT = [2, 0, 2, 7], pos = [2, 0, 2, 6], goal = [2, 0, 2, 6];
-  const icons = { locked: $('.keys [data-k=locked] .pg').innerHTML, open: $('.keys [data-k=open] .pg').innerHTML }; let power = true, live = true, openNow = false, timer;
-  const mod = v => ((Math.round(v) % 10) + 10) % 10, tell = t => { ro.innerHTML = t ? say(t, 5.7, 7.1)[0] : ''; };
-  const draw = i => { const x = 260 + i * 160, c = Math.round(pos[i]); let o = ''; for (let n = c - 2; n <= c + 2; n++) { const a = (n - pos[i]) * Math.PI / 5, s = Math.cos(a); if (s <= .05) continue; const hot = live && n === c && Math.abs(pos[i] - goal[i]) < .02 && mod(n) === WANT[i]; o += `<text transform="translate(${x} ${(653 + 165 * Math.sin(a)).toFixed(1)}) scale(1 ${s.toFixed(3)})" y="29"${hot ? ' class="hot"' : ''}>${mod(n)}</text>`; } $('.dg', wheels[i]).innerHTML = o; wheels[i].setAttribute('aria-valuenow', mod(goal[i])); };
-  const all = () => pos.forEach((_, i) => draw(i)), word = () => (ty.value || '').toUpperCase().slice(0, 8);
-  const light = () => { const now = power && goal.every((g, i) => mod(g) === WANT[i]); clearTimeout(timer); k.classList.add('dark'); live = false; tell(''); if (!now) bow.classList.remove('up'); k.dataset.k = power ? (now ? 'open' : 'locked') : 'off'; openNow = now; all();
-    if (power) timer = setTimeout(() => { live = true; pg.innerHTML = icons[now ? 'open' : 'locked']; k.classList.remove('dark'); all(); tell(now ? 'UNLOCKED|' + (word() || '2027') : 'LOCKED|' + goal.map(mod).join('')); bow.classList.toggle('up', now); }, calm ? 0 : 420); };
-  const settle = () => { const now = power && goal.every((g, i) => mod(g) === WANT[i]); if (now !== openNow) light(); else if (power && live) { all(); if (!now) tell('LOCKED|' + goal.map(mod).join('')); } };
-  let anim = [0, 0, 0, 0]; const turn = (i, to) => { goal[i] = to; cancelAnimationFrame(anim[i]); if (calm) { pos[i] = to; draw(i); return settle(); } let v = 0, t0 = performance.now(); const go = t => { const h = Math.min(.03, (t - t0) / 1000); t0 = t; v += ((goal[i] - pos[i]) * 260 - v * 24) * h; pos[i] += v * h; if (Math.abs(v) < .02 && Math.abs(goal[i] - pos[i]) < .002) { pos[i] = goal[i]; draw(i); return settle(); } draw(i); anim[i] = requestAnimationFrame(go); }; anim[i] = requestAnimationFrame(go); };
-  wheels.forEach((w, i) => { let d = null; w.addEventListener('pointerdown', e => { w.setPointerCapture(e.pointerId); cancelAnimationFrame(anim[i]); d = { y: e.clientY, p: pos[i], m: 0, u: dev.getBoundingClientRect().height / 1080 * 97 }; });
-    w.addEventListener('pointermove', e => { if (!d) return; d.m = Math.max(d.m, Math.abs(e.clientY - d.y)); pos[i] = d.p - (e.clientY - d.y) / d.u; draw(i); });
-    const end = e => { if (!d) return; const b = w.getBoundingClientRect(); turn(i, d.m < 6 ? Math.round(d.p) + (e.clientY < b.top + b.height * .36 ? -1 : 1) : Math.round(pos[i])); d = null; }; w.addEventListener('pointerup', end); w.addEventListener('pointercancel', end);
-    w.addEventListener('keydown', e => { const s = { ArrowUp: 1, ArrowDown: -1 }[e.key]; if (s) { e.preventDefault(); turn(i, goal[i] + s); } }); });
-  const flip = () => { power = !power; kb.ariaChecked = String(power); light(); }; kb.addEventListener('click', flip); kb.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } });
-  const clean = () => { ty.value = ty.value.toUpperCase().replace(/[^A-Z0-9 :%]/g, ''); dm(own, word() || ' '); if (openNow && live) tell('UNLOCKED|' + (word() || '2027')); }; ty.addEventListener('input', clean); clean();
-
-  // The knob brings the day
-  const kn = $('.kn'), kd = $('.kd', kn); for (let i = 0; i < 31; i++) { const a = (135 + 270 * i / 30) * Math.PI / 180; kd.insertAdjacentHTML('beforeend', `<circle class="d" cx="${150 + 118 * Math.cos(a)}" cy="${150 + 118 * Math.sin(a)}" r="4.6"/>`); }
-  let day = 12; const knob = v => { day = clamp(v, 0, 100); $('.kt', kn).setAttribute('transform', `rotate(${-135 + 2.7 * day} 150 150)`); $$('.d', kd).forEach((c, i) => c.classList.toggle('on', i / 30 * 100 <= day)); rig.style.setProperty('--day', day.toFixed(1) + '%'); kn.setAttribute('aria-valuenow', Math.round(day)); };
-  let g = null; const ang = e => { const b = kn.getBoundingClientRect(); return Math.atan2(e.clientY - b.top - b.height / 2, e.clientX - b.left - b.width / 2) * 180 / Math.PI; };
-  kn.addEventListener('pointerdown', e => { kn.setPointerCapture(e.pointerId); g = ang(e); }); kn.addEventListener('pointermove', e => { if (g === null) return; const a = ang(e); let d = a - g; if (d > 180) d -= 360; if (d < -180) d += 360; g = a; knob(day + d / 2.7); }); ['pointerup', 'pointercancel'].forEach(t => kn.addEventListener(t, () => g = null));
-  kn.addEventListener('keydown', e => { const s = { ArrowUp: 5, ArrowRight: 5, ArrowDown: -5, ArrowLeft: -5 }[e.key]; if (s) { e.preventDefault(); knob(day + s); } }); knob(12); all(); light();
+  // Night and day. The key goes over in the dark, it lands, and the page has the other light
+  const root = document.documentElement, sun = $('.sun'), k = $('.k', sun), pg = $('.pg', k), icons = { locked: $('.keys [data-k=locked] .pg').innerHTML, open: $('.keys [data-k=open] .pg').innerHTML }, twin = $$('.pr>.d');
+  const load = n => n.tagName === 'VIDEO' ? (n.src ||= n.dataset.src, n.preload = 'auto', new Promise(r => n.readyState > 2 ? r() : n.addEventListener('canplay', r, { once: true }))) : (n.src ||= n.dataset.src, n.decode().catch(() => {}));
+  const near = n => { const b = n.parentElement.getBoundingClientRect(); return b.bottom > -300 && b.top < innerHeight + 300 && b.right > -200 && b.left < innerWidth + 200; };
+  const pair = () => { const a = $('.hero video.n'), b = $('.hero video.d'); if (b && b.src && !calm) { b.currentTime = a.currentTime; run(b); } };
+  let turn = 0; const set = (day, first) => { const id = ++turn; try { localStorage.setItem('ilock', day ? 'day' : 'night'); } catch {} sun.ariaChecked = String(day); k.classList.add('dark'); k.style.setProperty('--x', day ? '233px' : '97px'); pg.style.transform = day ? '' : 'translateX(146px)';
+    const show = () => { if (id !== turn) return; root.classList.toggle('day', day); k.dataset.k = day ? 'open' : 'locked'; pg.innerHTML = icons[k.dataset.k]; k.classList.remove('dark'); };
+    if (!day) return void setTimeout(show, first || calm ? 0 : 380);
+    const now = twin.filter(near), rest = twin.filter(n => !now.includes(n)), mark = n => load(n).then(() => { n.classList.add('in'); if (n.tagName === 'VIDEO') pair(); });
+    Promise.all([Promise.race([Promise.all(now.map(mark)), new Promise(r => setTimeout(r, 1500))]), new Promise(r => setTimeout(r, first || calm ? 0 : 380))]).then(() => { show(); rest.forEach(n => n.tagName === 'IMG' ? eye.observe(n.parentElement) : mark(n)); }); };
+  const eye = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const n = $('.d', e.target); eye.unobserve(e.target); load(n).then(() => n.classList.add('in')); }), { rootMargin: '900px 1200px' });
+  sun.addEventListener('click', () => set(!root.classList.contains('day'))); set(root.classList.contains('day'), true); setInterval(() => { const a = $('.hero video.n'), b = $('.hero video.d'); if (root.classList.contains('day') && b && b.src && Math.abs(a.currentTime - b.currentTime) > .12 && seen.has(a)) b.currentTime = a.currentTime; }, 2000);
+  new MutationObserver(() => sun.ariaLabel = sun.dataset[root.lang === 'ar' ? 'labelAr' : 'labelEn']).observe(root, { attributes: true, attributeFilter: ['lang'] });
 })();
