@@ -27,7 +27,7 @@
     const jobs = strokes.flatMap(s => {
       const from = wait + ease(sum / total) * pen; sum += +s.dataset.l; const to = wait + ease(sum / total) * pen, dot = s.classList.contains('dot');
       s.getAnimations().forEach(a => a.cancel());
-      const fade = s.animate([{ strokeOpacity: 0 }, { strokeOpacity: 1 }], { delay: dot ? wait + pen + 200 : from, duration: dot ? 600 : to - from + 700, easing: 'ease-out', fill: 'both' });
+      const fade = s.animate([{ strokeOpacity: 0 }, { strokeOpacity: 1 }], { delay: dot ? wait + pen + 200 : from, duration: dot ? 600 : 90, easing: 'ease-out', fill: 'both' });
       if (dot) { s.setAttribute('stroke-linecap', 'round'); return [fade]; }
       s.setAttribute('stroke-dasharray', '1 1');
       return [fade, s.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { delay: from, duration: Math.max(to - from, 30), fill: 'both' })];
