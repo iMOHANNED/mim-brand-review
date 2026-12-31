@@ -15,14 +15,14 @@
     clips.forEach(v => io.observe(v)); document.addEventListener('visibilitychange', () => document.hidden || seen.forEach(run)); }
 
   // The gallery passes slowly. It can be dragged
-  const pass = $('.pass'), track = $('.track'), cells = $$('.c', track), half_ = 0; let half = 0, x = 0, vel = 0, on = false, down = null, moved = 0, last = 0;
+  $$('.pass').forEach(pass => { const dir = +pass.dataset.dir || -1, track = $('.track', pass), cells = $$('.c', track), half_ = 0; let half = 0, x = 0, vel = 0, on = false, down = null, moved = 0, last = 0;
   cells.forEach(c => { const d = c.cloneNode(true); d.ariaHidden = 'true'; track.append(d); });
   const size = () => { const k = track.children; half = k[cells.length].offsetLeft - k[0].offsetLeft; }; new ResizeObserver(size).observe(track); size();
-  const step = t => { if (!on) return; const dt = Math.min(50, t - last); last = t; if (!down) { vel *= Math.pow(.94, dt / 16); x += vel * dt + (calm || pass.matches(':hover:not(.touch)') ? 0 : -.028 * dt); } if (half) { x = ((x % half) - half) % half; track.style.transform = `translate3d(${x}px,0,0)`; } requestAnimationFrame(step); };
+  const step = t => { if (!on) return; const dt = Math.min(50, t - last); last = t; if (!down) { vel *= Math.pow(.94, dt / 16); x += vel * dt + (calm || pass.matches(':hover:not(.touch)') ? 0 : dir * .028 * dt); } if (half) { x = ((x % half) - half) % half; track.style.transform = `translate3d(${x}px,0,0)`; } requestAnimationFrame(step); };
   new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) { last = performance.now(); requestAnimationFrame(step); } }).observe(pass);
   pass.addEventListener('pointerdown', e => { if (e.button) return; pass.classList.toggle('touch', e.pointerType === 'touch'); down = { x: e.clientX, o: x, t: e.timeStamp, l: e.clientX }; moved = 0; vel = 0; });
   addEventListener('pointermove', e => { if (!down) return; const d = e.clientX - down.x; moved = Math.max(moved, Math.abs(d)); if (moved > 5) { pass.classList.add('drag'); x = down.o + d; vel = (e.clientX - down.l) / Math.max(1, e.timeStamp - down.t); down.l = e.clientX; down.t = e.timeStamp; } });
-  const up = () => { down = null; pass.classList.remove('drag'); }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  const up = () => { down = null; pass.classList.remove('drag'); }; addEventListener('pointerup', up); addEventListener('pointercancel', up); });
 
   // Night and day. The key goes over in the dark, it lands, and the page has the other light
   const root = document.documentElement, sun = $('.sun'), k = $('.k', sun), pg = $('.pg', k), icons = { locked: $('.keys [data-k=locked] .pg').innerHTML, open: $('.keys [data-k=open] .pg').innerHTML }, twin = $$('.pr>.d');

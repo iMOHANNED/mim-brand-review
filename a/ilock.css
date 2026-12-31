@@ -36,3 +36,5 @@ main.case{height:auto;display:block;width:100%;margin:0}.case figure{position:st
 @media(max-width:760px){.hd{display:block}.hd p{margin-top:12px}.hero{min-height:480px}.c{height:66svh}.case .sec>.cmp{margin-inline:calc(var(--e)*-1)}.cmp figcaption{padding-inline:calc(var(--e)*.6)}.cmp:not(.sq):not(.two){grid-template-columns:1fr}.six{grid-template-columns:1fr 1fr;gap:20px 4px}.simp{gap:8px}.ln{stroke-width:7}.four{grid-template-columns:1fr 1fr;gap:44px 30px}.scr{grid-template-columns:1fr 1fr}.keys{grid-template-columns:repeat(3,1fr);gap:30px 18px}.full .pr{height:125vw}.bar .sun{margin-inline-end:16px}}
 @media(prefers-reduced-motion:reduce){.pr>.d,#key .kc,.lt,body.ilock{transition:none}}
 .day .hero .pr:has(.d.in)>.n{opacity:0}.hero .pr>.n{transition:opacity .8s}
+.pass{direction:ltr}.case .pass.low{margin-top:0;margin-inline:calc(50% - 50vw)}.low .c{height:min(56svh,600px)}.low .c img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:760px){.low .c{height:46svh}}
