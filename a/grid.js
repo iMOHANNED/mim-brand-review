@@ -86,3 +86,10 @@
 (() => { const clips = document.querySelectorAll('.lane video'); if (!clips.length) return; const seen = new Set(), run = v => { v.muted = true; if (v.paused) v.play().catch(() => {}); };
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { seen.add(e.target); run(e.target); } else { seen.delete(e.target); e.target.pause(); } }), { rootMargin: '200px 0px' });
   clips.forEach(v => io.observe(v)); const go = () => seen.forEach(run); addEventListener('load', go); document.addEventListener('visibilitychange', go); setInterval(go, 3000); })();
+// Full-page menu: two lines open it, the same two lines close it.
+(() => { const d = document.querySelector('.menu'), open = document.querySelector('header .burger'), shut = d.querySelector('.shut'), root = document.documentElement;
+  const close = () => { if (!d.open) return; d.classList.remove('on'); setTimeout(() => d.close(), matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 320); };
+  open.addEventListener('click', () => { d.showModal(); requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('on'))); });
+  shut.addEventListener('click', close); d.addEventListener('cancel', e => { e.preventDefault(); close(); });
+  d.querySelectorAll('a[aria-current]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); close(); }));
+  const name = () => document.querySelectorAll('.burger').forEach(b => b.ariaLabel = b.dataset['label' + (root.lang === 'ar' ? 'Ar' : 'En')]); name(); new MutationObserver(name).observe(root, { attributes: true, attributeFilter: ['lang'] }); })();

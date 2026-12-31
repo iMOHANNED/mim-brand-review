@@ -57,3 +57,19 @@ body,button,input,textarea,.mailto,[lang=en] .foot h1,[lang=en] footer h2{font-f
 [lang=en] h1.top{font-family:'Helvetica Neue',Helvetica,Heros,Arial,sans-serif;font-weight:700;letter-spacing:-.05em;line-height:1.02}
 [lang=ar] h1.top{font-family:ThmSans,Plex,sans-serif;font-weight:400}
 [lang=ar] footer h2{font-family:Plex,sans-serif}
+/* Header: the name and two lines. Everything else lives in the full-page menu. */
+.bar{width:calc(var(--u)*var(--cols));height:var(--bar);margin:auto;display:flex;align-items:center;justify-content:space-between}
+.home{font-weight:500;padding:12px 0}
+.burger{position:relative;width:44px;height:44px;margin-inline-end:-8px}.burger b{position:absolute;left:8px;right:8px;height:1px;background:var(--ink);transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+.burger b:first-child{top:18px}.burger b:last-child{top:26px}.burger:hover b:first-child{transform:translateY(-1px)}.burger:hover b:last-child{transform:translateY(1px)}
+.menu{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--bg);color:var(--ink);opacity:0;transition:opacity .32s ease;overflow-y:auto}.menu[open]{display:grid;grid-template-rows:auto 1fr auto}.menu::backdrop{background:none}.menu.on{opacity:1}
+.menu.on .shut b:first-child{transform:translateY(4px) rotate(45deg)}.menu.on .shut b:last-child{transform:translateY(-4px) rotate(-45deg)}
+.menu nav{width:calc(var(--u)*var(--cols));margin:auto;display:grid;align-content:center;justify-items:start}
+.menu nav a{font-family:'Helvetica Neue',Helvetica,Heros,Arial,sans-serif;font-weight:400;font-size:clamp(38px,min(11.5dvh,9vw),104px);line-height:1.16;letter-spacing:-.05em;color:var(--soft);opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .9s cubic-bezier(.2,.7,.2,1),color .25s}
+[lang=ar] .menu nav a{font-family:ThmSans,Plex,sans-serif;letter-spacing:0;line-height:1.42;font-size:clamp(34px,min(9.6dvh,8vw),88px)}
+.menu nav a:hover,.menu nav a:focus-visible,.menu nav a[aria-current]{color:var(--ink);text-decoration:none}
+.menu.on nav a{opacity:1;transform:none}.menu.on nav a:nth-child(2){transition-delay:.06s,.06s,0s}.menu.on nav a:nth-child(3){transition-delay:.12s,.12s,0s}.menu.on nav a:nth-child(4){transition-delay:.18s,.18s,0s}.menu.on nav a:nth-child(5){transition-delay:.24s,.24s,0s}
+.tools{width:calc(var(--u)*var(--cols));margin:auto;padding:0 0 22px;display:flex;gap:28px}.tools button{padding:12px 0;min-width:44px;text-align:start}
+@media(prefers-reduced-motion:reduce){.menu,.menu nav a,.burger b{transition:none!important}}
+.tools .mode,.tools .lang{margin:0}
+@media(max-width:760px){.menu nav a{font-size:clamp(46px,min(10dvh,15vw),72px)}[lang=ar] .menu nav a{font-size:clamp(42px,min(8.6dvh,13.5vw),64px)}}
