@@ -82,4 +82,7 @@
     } catch { say('failed'); }
   }));
 }
-(() => { const go = () => document.querySelectorAll('.lane video').forEach(v => { v.muted = true; if (v.paused) v.play().catch(() => {}); }); addEventListener('load', go); [600, 2500, 5000].forEach(t => setTimeout(go, t)); document.addEventListener('visibilitychange', go); })();
+// Only the clips on screen play.
+(() => { const clips = document.querySelectorAll('.lane video'); if (!clips.length) return; const seen = new Set(), run = v => { v.muted = true; if (v.paused) v.play().catch(() => {}); };
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { seen.add(e.target); run(e.target); } else { seen.delete(e.target); e.target.pause(); } }), { rootMargin: '200px 0px' });
+  clips.forEach(v => io.observe(v)); const go = () => seen.forEach(run); addEventListener('load', go); document.addEventListener('visibilitychange', go); setInterval(go, 3000); })();
