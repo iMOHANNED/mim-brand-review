@@ -51,7 +51,7 @@
       reel.replaceChildren(); reel.style.setProperty('--lanes', set.length);
       lanes = set.map((list, k) => {
         const ul = document.createElement('ul'); ul.className = 'lane'; ul.append(...list);
-        if (!calm) list.forEach(li => { const c = li.cloneNode(true); c.ariaHidden = 'true'; ul.append(c); });
+        if (!calm) list.forEach(li => { const c = li.cloneNode(true); c.ariaHidden = 'true'; c.querySelectorAll('a').forEach(a => a.tabIndex = -1); ul.append(c); });
         reel.append(ul); return { ul, y: lanes[k]?.y ?? .12 * k, v: [26, -19, 32][k] };
       });
     };
