@@ -1,28 +1,33 @@
 (() => {
-  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], quiet0 = matchMedia('(prefers-reduced-motion:reduce)').matches, root = document.documentElement; if (quiet0) root.classList.add('rm');
   // Pictures stay on the page: no menu, no drag
   const media = e => e.target.closest?.('.cvm figure, .cvm svg'); ['contextmenu', 'dragstart'].forEach(t => document.addEventListener(t, e => media(e) && e.preventDefault()));
 
 
   // One button stops everything that moves by itself
-  let still = false; const btn0 = $('.hold'), vids = $$('.cvm video'), seen = new Set();
-  btn0?.addEventListener('click', () => { still = !still; $('.cvm').classList.toggle('still', still); btn0.setAttribute('aria-pressed', still); btn0.setAttribute('aria-label', document.documentElement.lang === 'ar' ? (still ? 'تشغيل الحركة' : 'إيقاف الحركة') : (still ? 'Play motion' : 'Pause motion')); vids.forEach(v => still ? v.pause() : seen.has(v) && v.play().catch(() => {})); });
-  const vo = new IntersectionObserver(es => es.forEach(({ target: v, isIntersecting: i }) => { i ? seen.add(v) : seen.delete(v); i && !still && !calm ? v.play().catch(() => {}) : v.pause(); }), { rootMargin: '20% 0px' }); vids.forEach(v => { v.muted = true; vo.observe(v); });
+  // With "reduce motion" on, the page starts still and this same button plays it
+  let still = quiet0; const btn0 = $('.hold'), page = $('.cvm'), face = () => { page.classList.toggle('still', still); if (!still) root.classList.remove('rm'); btn0.setAttribute('aria-pressed', still); btn0.setAttribute('aria-label', root.lang === 'ar' ? (still ? 'تشغيل الحركة' : 'إيقاف الحركة') : (still ? 'Play motion' : 'Pause motion')); };
+  btn0.addEventListener('click', () => { still = !still; face(); dispatchEvent(new Event('scroll')); }); if (still) face();
+  // The studio light: eight exposures, one lamp, no video file, so it runs on every phone and in low power mode
+  (() => { const box = $('.orb'); if (!box) return; const L = $$('img', box), n = L.length, D = 1.5; let t = 0, on = false, last = 0; const go = () => { const u = t / D % n, i = u | 0, k = (i + 1) % n, f = u - i; L.forEach((e, q) => { e.style.zIndex = q === k ? 2 : q === i ? 1 : 0; e.style.opacity = q === k ? f : q === i ? 1 : 0; e.style.transform = `scale(${1.03 - .03 * Math.cos(u / n * 6.2832)})`; }); };
+    box.seek = v => { t = v; go(); }; const tick = m => { if (!on) return; if (!still) { t += Math.min(.05, (m - last) / 1000); go(); } last = m; requestAnimationFrame(tick); }; new IntersectionObserver(([e]) => { if (e.isIntersecting && !on) { on = true; last = performance.now(); requestAnimationFrame(tick); } else if (!e.isIntersecting) on = false; }, { rootMargin: '10% 0px' }).observe(box); })();
   const go8 = $('.grid8'); go8 && new IntersectionObserver(([e], o) => { if (e.isIntersecting) { go8.classList.add('on'); o.disconnect(); } }, { threshold: .15 }).observe(go8);
   // Pictures open as they arrive and drift against the scroll; the display words slide into place
-  if (!calm) { const px = $$('.px').map(f => ({ f, i: $('img', f), w: f.classList.contains('wide') })), dsp = $('.dsp'); let q = 0;
-    const paint = () => { q = 0; const H = innerHeight; px.forEach(({ f, i, w }) => { const r = f.getBoundingClientRect(); if (r.bottom < -80 || r.top > H + 80) return; const t = (r.top + r.height / 2 - H / 2) / (H / 2 + r.height / 2), e = Math.min(1, Math.max(0, (H - r.top) / (H * .75))), z = w ? 1.24 - .14 * e : 1.1; i.style.setProperty('--z', z); i.style.setProperty('--y', (-t * (z - 1) * 46).toFixed(2) + '%'); });
+  { const px = $$('.px').map(f => ({ f, i: $('img', f), w: f.classList.contains('wide') })), dsp = $('.dsp'); let q = 0;
+    const paint = () => { q = 0; if (still) return; const H = innerHeight; px.forEach(({ f, i, w }) => { const r = f.getBoundingClientRect(); if (r.bottom < -80 || r.top > H + 80) return; const t = (r.top + r.height / 2 - H / 2) / (H / 2 + r.height / 2), e = Math.min(1, Math.max(0, (H - r.top) / (H * .75))), z = w ? 1.24 - .14 * e : 1.1; i.style.setProperty('--z', z); i.style.setProperty('--y', (-t * (z - 1) * 46).toFixed(2) + '%'); });
       if (dsp) { const r = dsp.getBoundingClientRect(), s = Math.min(1, Math.max(0, (H - r.top) / (H * .8))); dsp.style.setProperty('--s', 1 - (1 - s) ** 3); } };
     const ask = () => { q ||= requestAnimationFrame(paint); }; addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); paint(); }
 
-  // Three rows drift on their own, and the scroll pushes them: down one way, up the other
+  // Three rows drift on their own, the scroll pushes them, and a finger can drag and throw any of them
   (() => {
-    const box = $('.rows'); if (!box || calm) return; const R = $$('.rt', box).map((e, i) => ({ e, d: i % 2 ? 1 : -1, v: [20, 15, 24][i], k: [.42, .3, .52][i], w: 1 }));
-    let on = false, last = 0, t = 0, y = scrollY, sy = y, off = 0; const fit = () => R.forEach(r => r.w = r.e.scrollWidth / 2);
-    const draw = () => R.forEach(r => { const x = (((r.d * (t * r.v + sy * r.k)) % r.w) + r.w) % r.w; r.e.style.transform = `translate3d(${x - r.w}px,0,0)`; });
-    const tick = n => { if (!on) return; const dt = Math.min(.05, (n - last) / 1000); last = n; if (!still) { t += dt; sy += (scrollY - off - sy) * (1 - Math.exp(-dt * 7)); draw(); } else off = scrollY - sy; requestAnimationFrame(tick); };
-    new ResizeObserver(() => { fit(); draw(); }).observe(box); $$('img', box).forEach(i => i.addEventListener('load', fit)); fit(); draw(); box.rows = R;
-    new IntersectionObserver(([e]) => { if (e.isIntersecting && !on) { on = true; if (!still) sy = scrollY - off; last = performance.now(); requestAnimationFrame(tick); } else if (!e.isIntersecting) on = false; }, { rootMargin: '10% 0px' }).observe(box);
+    const box = $('.rows'); if (!box) return; const R = $$('.rt', box).map((e, i) => ({ e, d: i % 2 ? 1 : -1, s: [20, 15, 24][i], k: [.42, .3, .52][i], w: 1, x: 0, v: 0, held: false }));
+    let on = false, last = 0, y = scrollY; const fit = () => R.forEach(r => { r.w = r.e.scrollWidth / 2 || 1; }), draw = r => { const x = ((r.x % r.w) + r.w) % r.w; r.e.style.transform = `translate3d(${x - r.w}px,0,0)`; };
+    const tick = n => { if (!on) return; const dt = Math.min(.05, (n - last) / 1000), dy = scrollY - y; last = n; y = scrollY; R.forEach(r => { if (!r.held) { r.x += r.v * dt; r.v *= Math.exp(-dt * 2.6); if (!still) r.x += r.d * (r.s * dt + dy * r.k); } draw(r); }); requestAnimationFrame(tick); };
+    R.forEach(r => { const p = r.e.parentNode; let px = 0, pt = 0; p.addEventListener('pointerdown', e => { if (e.button) return; r.held = true; r.v = 0; px = e.clientX; pt = e.timeStamp; try { p.setPointerCapture(e.pointerId); } catch {} }); p.addEventListener('pointermove', e => { if (!r.held) return; const dx = e.clientX - px, dt = Math.max(8, e.timeStamp - pt) / 1000; r.x += dx; r.v = r.v * .6 + dx / dt * .4; px = e.clientX; pt = e.timeStamp; draw(r); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => p.addEventListener(t, e => { if (r.held && e.timeStamp - pt > 90) r.v = 0; r.held = false; })); });
+    new ResizeObserver(() => { fit(); R.forEach(draw); }).observe(box); $$('img', box).forEach(i => i.addEventListener('load', fit)); fit(); R.forEach(draw); box.rows = R;
+    // phones skip lazy pictures that sit outside the screen sideways, so the whole set is called as the gallery comes near
+    new IntersectionObserver(([e], o) => { if (e.isIntersecting) { $$('img', box).forEach(i => { i.loading = 'eager'; }); o.disconnect(); } }, { rootMargin: '150% 0px' }).observe(box);
+    new IntersectionObserver(([e]) => { if (e.isIntersecting && !on) { on = true; y = scrollY; last = performance.now(); requestAnimationFrame(tick); } else if (!e.isIntersecting) on = false; }, { rootMargin: '10% 0px' }).observe(box);
   })();
 
   // The mark is measured and drawn, then opens onto the coffee itself; the ground takes the colour of each stage
@@ -32,10 +37,10 @@
   const TAN = hex('#ECDFAB'), INK = '#17110c', ROOM = ['#BE8A48', '#7A4122', '#1F474A', '#D2A15F'].map(hex), START = 1.7, STEP = 1.85, END = 36;
   // ---- The guide, live: one shape (three soft corners, one sharp) carries the eye from logo to icons and back
   (() => {
-    const gd = $('.gd'); if (!gd) return; const q = (s) => $(s, gd), qq = s => $$(s, gd), HOLD = 2.3, AT = 6.62, L = 32.6 + HOLD, btn = $$('.idx button'), ST = btn.map(b => +b.dataset.t).concat(L); let w = 0, h = 0, S = 0, tall = false;
+    const gd = $('.gd'); if (!gd) return; const q = (s) => $(s, gd), qq = s => $$(s, gd), HOLD = 2.3, AT = 6.62, PRE = 6.1, LAG = PRE - 2.9, L = 32.6 + HOLD + LAG, btn = $$('.idx button'), ST = btn.map(b => +b.dataset.t).concat(L); let w = 0, h = 0, S = 0, tall = false;
     const back = t => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2, tile = (x, y, a, b, r, flip) => { r = Math.max(0, Math.min(r, a / 2, b / 2)); a = Math.max(a, 0); b = Math.max(b, 0); return flip ? `M${x + r} ${y}H${x + a - r}Q${x + a} ${y} ${x + a} ${y + r}V${y + b}H${x + r}Q${x} ${y + b} ${x} ${y + b - r}V${y + r}Q${x} ${y} ${x + r} ${y}Z` : `M${x + r} ${y}H${x + a - r}Q${x + a} ${y} ${x + a} ${y + r}V${y + b - r}Q${x + a} ${y + b} ${x + a - r} ${y + b}H${x}V${y + r}Q${x} ${y} ${x + r} ${y}Z`; };
     const C1 = ['#ECDFAB', '#701244', '#EB5B25', '#000000'], C2 = ['#00978F', '#00B0DF', '#F39A8B', '#834511', '#95C11E', '#F39200', '#746777', '#DADADA'], t1 = C1.map(c => mk('path', { fill: c }, q('.tl1'))), t2 = C2.map(c => mk('path', { fill: c }, q('.tl2'))), code = (c, g) => { const [r, v, b] = hex(c), t = mk('text', { fill: .299 * r + .587 * v + .114 * b > 125 ? '#17110c' : '#F6EBD0' }, g); t.textContent = c.toUpperCase(); return t; }, l1 = C1.map(c => code(c, q('.tl1'))), l2 = C2.map(c => code(c, q('.tl2'))), put = (t, x, y, d, f, o) => { vis0(t, o); if (o <= 0) return; t.setAttribute('x', x + f * (tall ? .6 : .8)); t.setAttribute('y', y + d - f * (tall ? .7 : .85)); t.setAttribute('font-size', f); t.style.opacity = o; }, vis0 = (t, o) => { t.style.display = o > 0 ? '' : 'none'; };
-    const bg = q('.bg'), gb = q('.gb'), clr = q('.clr'), wd = [q('.w1'), q('.w2')], grd = q('.grd'), ps = qq('.ps'), ic = qq('.gi'), cl = [...Array(8)].map(() => mk('path', { pathLength: 1, 'stroke-dasharray': 1, stroke: '#EB5B25', 'stroke-width': 1.25 }, clr)), gl = [...Array(8)].map(() => mk('path', { pathLength: 1, 'stroke-dasharray': 1, 'stroke-width': 1 }, grd));
+    const bg = q('.bg'), gb = q('.gb'), wd = [q('.w1'), q('.w2')], gbp = q('.gbp'), gbi = qq('.gbp image'), wave = q('.wave'), wv = ['#EB5B25', '#00978F', '#701244', '#ECDFAB'].map(c => mk('path', { fill: c }, wave)), wp = qq('.gbw path'), grd = q('.grd'), ps = qq('.ps'), ic = qq('.gi'), gl = [...Array(8)].map(() => mk('path', { pathLength: 1, 'stroke-dasharray': 1, 'stroke-width': 1 }, grd));
     const Z = JSON.parse(gd.dataset.z), SP = [[0, .12, .30, 1.0, -28], [0, .87, .68, 1.15, 155], [0, .62, .16, .72, 70], [0, .34, .84, .8, 205], [1, .30, .22, .9], [2, .42, .52, 1], [3, .74, .40, .8], [4, .20, .70, 1], [5, .52, .82, .8], [6, .50, .28, .9], [8, .66, .66, .95], [9, .88, .22, .95], [4, .78, .88, .7], [2, .06, .60, .7], [1, .95, .44, .7], [6, .08, .88, .8], [9, .24, .46, .6], [8, .47, .06, .7], [5, .76, .06, .6], [6, .93, .92, .7]].map(([n, x, y, s, r = 0], i) => ({ x, y, s, r, i, a: Z[n][0], b: Z[n][1], e: mk('image', { href: gd.querySelector('.w1 image').getAttribute('href').replace('ten', 'z' + n), width: Z[n][0], height: Z[n][1] }, q('.spr')) }));
     // Five plants, mirrored around the middle one; their tops follow the curve
     const src = n => gd.querySelector('.w1 image').getAttribute('href').replace('ten', 'z' + n), grow = mk('g', {}, gd); q('.spr').after(grow);
@@ -43,7 +48,7 @@
       for (let j = 0; j < N; j++) { const t = .2 + j * (.68 / (N - 1)), d = (j % 2 ? -1 : 1) * side, big = 1 - Math.abs(t - .45) * .75; k.push({ t, d, leaf: 1, r: 62 - t * 22, z: .25 * big, n: 0 }); if (j && j < N - 1) k.push({ t: t + .035, d: -d, z: .062 * big + .008, o: .036, n: [1, 4, 2][(j + i) % 3] }); }
       k.push({ t: 1, d: 0, leaf: 1, r: 0, z: .17, n: 0, top: 1 }); k.forEach(n => { const [a, b2] = Z[n.n]; n.a = a; n.b = b2; n.d = n.top ? 1 : n.d; if (n.top) n.r = 4; n.e = mk('image', { href: src(n.n), width: a, height: b2 }, g); }); return { g, s, k, x, h: ht, b, m }; });
     const fit = () => { w = gd.clientWidth; h = gd.clientHeight; tall = w < 760; S = Math.min(w, h * 1.7); gd.setAttribute('viewBox', `0 0 ${w} ${h}`); };
-    const go = RAW => { const TT = RAW < AT ? RAW : RAW < AT + HOLD ? AT : RAW - HOLD;
+    const go = ALL => { const RAW = ALL < PRE ? 2.9 : ALL - LAG, TT = RAW < AT ? RAW : RAW < AT + HOLD ? AT : RAW - HOLD;
       const T = TT < 20 ? TT : Math.max(20, TT - 8), sw = t => t * t * (3 - 2 * t), e = (a, b, f) => seg(T, a, b, f), set = (el, o) => { for (const k in o) el.setAttribute(k, o[k]); }, vis = (el, v) => el.style.display = v ? '' : 'none';
       const gap = S * .014, R = S * .05;
       // ground
@@ -61,10 +66,10 @@
       });
       t2.forEach((p, i) => { const n = tall ? 4 : 8, sw = (w - 2 * mx - gap * (n - 1)) / n, sh = tall ? h * .15 : h * .24, b = e(5.1 + i * .07, 6.1 + i * .07), o = e(6.7 + i * .03, 7.4 + i * .03), y0 = tall ? h * .07 + 2 * th1 + 2.4 * gap : h * .09 + th1 + gap * 1.6, y = y0 + (tall ? (i >> 2) * (sh + gap) : 0); vis(p, b > 0 && o < 1); p.setAttribute('d', tile(mx + (i % n) * (sw + gap), y + (1 - b) * h * .5 + o * h * .7, sw, sh, R * .62)); put(l2[i], mx + (i % n) * (sw + gap), y + (1 - b) * h * .5 + o * h * .7, sh, tall ? Math.min(16, sw * .17) : clamp(w * .0118, 15, 24), b >= 1 || b > .9 ? (b - .9) * 10 * (1 - e(6.64, 6.8)) : 0); });
       // the bean: clear space, then it becomes the black tile's mark, and comes home at the end
-      const k0 = Math.min(h * .44, w * .46) / 74.5, in4 = e(3.1, 4.6), home = e(23.3, 24.5), bx = mx + (3 % cols) * (tw + gap) + tw / 2, by = ty + (tall ? th + gap : 0) + th * (tall ? .4 : .5), kk = T > 20 ? k0 * (.55 + .45 * home) : mix(k0, Math.min(tw, th) * (tall ? .36 : .42) / 74.5, in4), x = T > 20 ? w / 2 : mix(w / 2, bx, in4), y = T > 20 ? h / 2 : mix(h / 2, by, in4);
+      const k0 = Math.min(h * .58, w * .6) / 74.5, in4 = e(3.1, 4.6), home = e(23.3, 24.5), bx = mx + (3 % cols) * (tw + gap) + tw / 2, by = ty + (tall ? th + gap : 0) + th * (tall ? .4 : .5), kk = T > 20 ? k0 * (.55 + .45 * home) : mix(k0 * (1 + .22 * seg(ALL, 0, 1.2) * (1 - seg(ALL, 4.9, 6.1))), Math.min(tw, th) * (tall ? .36 : .42) / 74.5, in4), x = T > 20 ? w / 2 : mix(w / 2, bx, in4), y = T > 20 ? h / 2 : mix(h / 2, by, in4);
       gb.setAttribute('transform', `translate(${x - 41.115 * kk} ${y - 45.355 * kk}) scale(${kk})`); gb.style.fill = T > 20 ? '#17110c' : rgb(blend(hex('#17110c'), hex('#ECDFAB'), e(3.3, 4.1))); gb.style.opacity = T > 20 ? home : 1 - e(6.7, 7.1); vis(gb, T < 7.2 || T > 23.3);
-      const bw = 64 * k0, bh = 74.5 * k0, u = 15 * k0, x0 = w / 2 - bw / 2, y0 = h / 2 - bh / 2, cu = .45, fx = 1 - e(2.5, 3.1); vis(clr, T < 3.2); clr.style.opacity = fx;
-      [`M${x0 - u} ${y0 - u}H${x0 + bw + u}V${y0 + bh + u}H${x0 - u}Z`, `M${x0} ${y0}H${x0 + bw}V${y0 + bh}H${x0}Z`, ...[[x0 - u, y0 - u], [x0 + bw, y0 - u], [x0 - u, y0 + bh], [x0 + bw, y0 + bh]].map(([a, b]) => `M${a} ${b}h${u}v${u}h${-u}ZM${a} ${b}l${u} ${u}M${a + u} ${b}l${-u} ${u}`), `M${w / 2} ${y0 - u * 2}V${y0 + bh + u * 2}`, `M${x0 - u * 2} ${h / 2}H${x0 + bw + u * 2}`].forEach((d, i) => { cl[i].setAttribute('d', d); cl[i].style.strokeDashoffset = 1 - e(cu + i * .09, cu + 1 + i * .09); cl[i].style.strokeOpacity = i > 5 ? .45 : 1; });
+      // it opens on the coffee itself: each picture rises inside the bean, with its colour behind it, and the last thing to rise is ink
+      const pre = ALL < PRE; vis(gbp, pre); vis(wave, pre); if (pre) { const cut = i => seg(ALL, .35 + i * 1.5, 1.35 + i * 1.5); wv.forEach((p, i) => { const v = mix(h * 1.14, -h * .14, cut(i)); p.setAttribute('d', `M0 ${v}C${w * .3} ${v + h * .12} ${w * .68} ${v - h * .12} ${w} ${v}V${h + 2}H0Z`); }); wp.forEach((p, i) => { const v = mix(96, -14, seg(ALL, .5 + i * 1.5, 1.35 + i * 1.5)); p.setAttribute('d', `M0 ${v}C22 ${v + 15} 58 ${v - 15} 84 ${v}V130H0Z`); }); gbi.forEach((m, i) => { const t = ALL - .4 - i * 1.5; m.setAttribute('transform', `translate(41.1 45.4) scale(${1.36 - .07 * clamp(t / 2.4, -.3, 1)}) translate(${-41.1 + [-2, 2, 0][i] * t} ${-45.4 + [1.6, 0, -1.6][i] * t})`); }); }
       // type
       const ww = w * (tall ? .84 : .74), hs = [ww * 290 / 1933, ww * 322 / 2037], sp = tall ? h * .07 : h * .09, yy = (h - hs[0] - hs[1] - sp) / 2; wd.forEach((v, i) => { const a = e(9.5 + i * .25, 10.7 + i * .25, out), b = e(11.9 + i * .1, 12.7 + i * .1), n = i ? [2037, 322] : [1933, 290]; vis(v, a > 0 && b < 1); set(v, { x: (w - ww) / 2, y: yy + (i ? hs[0] + sp : 0), width: ww, height: hs[i], viewBox: `0 0 ${n[0]} ${n[1]}` }); v.firstElementChild.setAttribute('y', n[1] * 1.08 * (1 - a) - n[1] * 1.08 * b); });
       // grid and posters
@@ -85,11 +90,11 @@
       }
       // icons, one stroke
       const ni = tall ? 2 : 4, is = tall ? w * .2 : Math.min(w * .085, h * .2), ix = tall ? w * .36 : w * .2, iy = tall ? h * .21 : h * .38; ic.forEach((v, i) => { const a = e(20.6 + i * .1, 22.1 + i * .1), b = e(23, 23.5); vis(v, a > 0 && b < 1); set(v, { x: w / 2 + (i % ni - (ni - 1) / 2) * ix - is / 2, y: h / 2 + ((i / ni | 0) - (8 / ni - 1) / 2) * iy - is / 2, width: is, height: is }); v.style.opacity = 1 - b; v.style.setProperty('--d', 1 - a); });
-      btn.forEach((b, i) => { b.style.setProperty('--p', clamp((RAW - ST[i]) / (ST[i + 1] - ST[i]))); b.classList.toggle('on', RAW >= ST[i] && RAW < ST[i + 1]); });
+      btn.forEach((b, i) => { b.style.setProperty('--p', clamp((ALL - ST[i]) / (ST[i + 1] - ST[i]))); b.classList.toggle('on', ALL >= ST[i] && ALL < ST[i + 1]); });
     };
     let T = 0, on = false, last = 0; const tick = n => { if (!on) return; if (!gd.held && !still) { T = (T + Math.min(.05, (n - last) / 1000)) % L; go(T); } last = n; requestAnimationFrame(tick); };
-    gd.seek = t => { T = t; go(t); }; fit(); go(calm ? AT : 0); btn.forEach(b => b.addEventListener('click', () => { T = +b.dataset.t + (calm ? 2 : .05); go(T); })); new ResizeObserver(() => { fit(); go(T); }).observe(gd);
-    if (calm) { T = AT; return; } new IntersectionObserver(([e]) => { if (e.isIntersecting && !on) { on = true; last = performance.now(); requestAnimationFrame(tick); } else if (!e.isIntersecting) on = false; }, { threshold: .15 }).observe(gd);
+    gd.seek = t => { T = t; go(t); }; fit(); T = still ? AT + LAG : 0; go(T); btn.forEach(b => b.addEventListener('click', () => { T = +b.dataset.t + (still ? 2 : .05); go(T); })); new ResizeObserver(() => { fit(); go(T); }).observe(gd);
+    new IntersectionObserver(([e]) => { if (e.isIntersecting && !on) { on = true; last = performance.now(); requestAnimationFrame(tick); } else if (!e.isIntersecting) on = false; }, { threshold: .15 }).observe(gd);
   })();
   // ---- One template through five sizes
   (() => {
@@ -107,7 +112,7 @@
       const g = .08 + .6 * Math.sin(Math.PI * e), d = f[2] / 12; ln.forEach((l, k) => l.setAttribute('d', `M${f[0] + d * (k + 1)} ${f[1]}V${f[1] + f[3]}`)); gr.style.opacity = g; gr.style.stroke = ink;
       const en = document.documentElement.lang === 'en', A = F[i], B = F[j], near = e > .5 ? B : A, put = (o, s) => { if (o.textContent !== s) o.textContent = s; }; put(rt, near[1]); put(nt, en ? near[3] : near[2]); put(sz, `${Math.round(mix(A[4], B[4], e))} × ${Math.round(mix(A[5], B[5], e))}`); };
     let T = 0, on = false, last = 0; const tick = n => { if (!on) return; if (!still && !s.held) { T = (T + Math.min(.05, (n - last) / 1000)) % RUN; go(T); } last = n; requestAnimationFrame(tick); }; s.seek = t => { T = t; go(t); };
-    fit(); go(0); new ResizeObserver(() => { fit(); go(T); }).observe(s); if (calm) return; new IntersectionObserver(([e]) => { if (e.isIntersecting && !on) { on = true; last = performance.now(); requestAnimationFrame(tick); } else if (!e.isIntersecting) on = false; }, { threshold: .15 }).observe(s);
+    fit(); go(0); new ResizeObserver(() => { fit(); go(T); }).observe(s); new IntersectionObserver(([e]) => { if (e.isIntersecting && !on) { on = true; last = performance.now(); requestAnimationFrame(tick); } else if (!e.isIntersecting) on = false; }, { threshold: .15 }).observe(s);
   })();
   // ---- Pins with weight: they fall, pile up, answer the scroll, and can be picked up and thrown
   (() => {
@@ -122,7 +127,7 @@
     const tick = n => { if (!on) return; const dt = Math.min(.033, (n - last) / 1000); last = n; if (!still) { const d = scrollY - sy; sy = scrollY; if (Math.abs(d) > 5) B.forEach((b, i) => { if (b.y > 0 && b !== hold?.b) { b.vy -= Math.min(150, Math.abs(d) * 2.4) * (.3 + rnd(i) * .9); b.vx += (rnd(i + 9) - .5) * Math.min(110, Math.abs(d) * 2); b.w += (rnd(i + 5) - .5) * .6; } });
       quiet += dt; if (quiet > 6.5 && !hold) { quiet = 0; const c = rnd(Math.floor(n)) * W; B.forEach((b, i) => { const g = Math.max(0, 1 - Math.abs(b.x - c) / (W * .28)); b.vy -= 980 * g * (.6 + rnd(i) * .5); b.vx += (b.x - c) * .9 * g; b.w += (rnd(i + 3) - .5) * 7 * g; }); }
       step(dt / 2); step(dt / 2); draw(); } else sy = scrollY; requestAnimationFrame(tick); };
-    fit(); box.settle = (s = 4) => { for (let i = 0; i < s * 60; i++) step(1 / 60); draw(); }; if (calm) { box.settle(8); return; } draw(); new ResizeObserver(fit).observe(box);
+    fit(); box.settle = (s = 4) => { for (let i = 0; i < s * 60; i++) step(1 / 60); draw(); }; if (still) box.settle(8); draw(); new ResizeObserver(fit).observe(box);
     E.forEach((e, i) => { const at = v => { const r = box.getBoundingClientRect(); return [v.clientX - r.left, v.clientY - r.top]; }; e.addEventListener('pointerdown', v => { if (still) return; v.preventDefault(); e.setPointerCapture(v.pointerId); const [x, y] = at(v); hold = { b: B[i], ox: B[i].x - x, oy: B[i].y - y, x: B[i].x, y: B[i].y }; e.classList.add('up'); }); e.addEventListener('pointermove', v => { if (hold?.b !== B[i]) return; const [x, y] = at(v); hold.x = x + hold.ox; hold.y = y + hold.oy; quiet = 0; }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => e.addEventListener(t, () => { if (hold?.b === B[i]) hold = null; e.classList.remove('up'); })); });
     new IntersectionObserver(([e]) => { if (e.isIntersecting && !on) { on = true; last = performance.now(); sy = scrollY; requestAnimationFrame(tick); } else if (!e.isIntersecting) on = false; }, { threshold: .22 }).observe(box);
   })();
@@ -142,12 +147,12 @@
     const tb = q('.tb'), tt = $$('button', tb), tab = i => { tb.style.setProperty('--s', i); pick(tt, i); }; tt.forEach((b, i) => b.addEventListener('click', () => tab(i))); const nf = q('.ntf');
     ri.addEventListener('input', () => { rt = rv = ri.value / 100; roast(rv); }); si.addEventListener('input', () => { mt = mv = si.value / 100; smile(mv); });
     const all = () => { roast(rv); loy(beans); order(ord); }; size(0); smile(mv); tab(0); all(); new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); ['pointerdown', 'keydown', 'input'].forEach(t => ui.addEventListener(t, () => { touched = performance.now(); }));
-    if (calm) return; let k = 0, on = false, last = 0, acc = 0, dir = 1;
+    let k = 0, on = false, last = 0, acc = 0, dir = 1;
     const play = [() => size((+card.dataset.s + 1) % 3), () => { rt = [.2, .55, .9][k / 9 % 3 | 0]; }, () => order((ord + 1) % 3), () => night(!dn.classList.contains('ni')), () => loy(beans >= 8 ? 1 : beans + 1), () => tab((k / 9 | 0) % 4), () => { mt = mt > .5 ? .12 : .95; }, () => flip(ch[(k / 9 * 2 | 0) % 5]), () => add.classList.toggle('ok')];
     const tick = n => { if (!on) return; const dt = Math.min(.05, (n - last) / 1000); last = n; if (!still) { const auto = n - touched > 5000 || !touched; if (auto) { acc += dt; if (acc > .62) { acc = 0; play[k % 9](); k++; if (k % 9 === 3) nf.classList.add('off'); if (k % 9 === 5) nf.classList.remove('off'); } } const e = 1 - Math.exp(-dt * 4.5); if (Math.abs(rt - rv) > .002) { rv += (rt - rv) * e; roast(rv); ri.value = rv * 100; } if (Math.abs(mt - mv) > .002) { mv += (mt - mv) * e; smile(mv); si.value = mv * 100; } } requestAnimationFrame(tick); };
     new IntersectionObserver(([e]) => { if (e.isIntersecting && !on) { on = true; last = performance.now(); requestAnimationFrame(tick); } else if (!e.isIntersecting) on = false; }, { threshold: .12 }).observe(ui);
   })();
-  const wall = $$('.tl'); wall.length && !calm && (() => { wall.forEach(w => w.classList.add('wait')); const o = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.remove('wait'); o.unobserve(e.target); } }), { threshold: .15 }); wall.forEach(w => o.observe(w)); })();
+  const wall = $$('.tl'); wall.length && (() => { wall.forEach(w => w.classList.add('wait')); const o = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.remove('wait'); o.unobserve(e.target); } }), { threshold: .15 }); wall.forEach(w => o.observe(w)); })();
   // ---- The construction. Every line here is measured from the logo's own vector file:
   // the bean is one ellipse, its crease is cut by two pairs of concentric circles, the letters sit on circles and equal bars, and the Arabic on its dot
   const OR = '#D9440F', bp = $$('.ln', svg).map(e => e.getAttribute('d')), names = $('.nm', svg), all = $('.all', svg); $('.bean', svg).remove(); $('.rules', svg).remove();
@@ -203,7 +208,6 @@
     // 5 clear space, then the logo alone
     draw(frame, f(27.6, 28.9)); cor.forEach((e, i) => show(e, f(28.1 + i * .13, 28.6 + i * .13))); show(clear, 0); sec.style.backgroundColor = '#ECDFAB'; all.style.opacity = 1 - f(END - 1, END - .15);
   };
-  svg.seek = seek; size(); if (calm) { seek(12); addEventListener('resize', () => { size(); seek(12); }); return; }
-  let on = false, T = 0, last = 0; const run = now => { if (!on || svg.held) return; if (!still) { T = (T + Math.min(.06, (now - last) / 1000)) % RUN; seek(T); } last = now; requestAnimationFrame(run); }; seek(0);
+  svg.seek = seek; size(); let on = false, T = still ? 12 : 0, last = 0; const run = now => { if (!on || svg.held) return; if (!still) { T = (T + Math.min(.06, (now - last) / 1000)) % RUN; seek(T); } last = now; requestAnimationFrame(run); }; seek(T);
   new IntersectionObserver(([e]) => { if (e.isIntersecting && !on) { on = true; last = performance.now(); requestAnimationFrame(run); } else if (!e.isIntersecting) on = false; }, { threshold: .35 }).observe(svg); new ResizeObserver(() => { size(); seek(T); }).observe(svg);
 })();
