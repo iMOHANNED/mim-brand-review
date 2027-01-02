@@ -99,16 +99,28 @@
     const cam = $('.hero .cam'), f = cam && $('.sl', cam); if (!f) return; const i0 = $('img', f), go = () => { const c = f.cloneNode(true), i = $('img', c), up = v => v && v.replace(/h2-shade/g, 'h2-sun'), s = $('source', c); c.classList.add('sun'); c.setAttribute('aria-hidden', 'true'); s.srcset = up(s.getAttribute('srcset')); i.removeAttribute('fetchpriority'); i.alt = ''; i.dataset.altAr = i.dataset.altEn = ''; i.srcset = up(i.getAttribute('srcset')); i.src = up(i.getAttribute('src')); cam.append(c); (i.decode ? i.decode() : Promise.resolve()).catch(() => {}).then(() => cam.classList.add('go')); };
     if (i0.complete) go(); else i0.addEventListener('load', go, { once: true });
   })();
-  // ---- The templates: one frame that takes the shape of each, one after another
+  // ---- The templates: the grid is drawn, each element takes its place on it, the post is complete, then the next one
   (() => {
-    const s = $('.tm'); if (!s) return; const F = JSON.parse(s.dataset.t), fr = $('.fr', s), cf = $('#tmf path', s), im = $$('image', s), rt = $('.tmr'), nt = $('.tmn'), sz = $('.tms'), KEEP = 2.9, MOVE = 1.15, RUN = KEEP * F.length; let W = 0, H = 0, Y = [];
-    const shape = (x, y, w, h, r) => `M${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${x}V${y + r}Q${x} ${y} ${x + r} ${y}Z`, C = F.map(f => hex(f[7]));
-    const fit = () => { W = s.clientWidth; H = s.clientHeight; s.setAttribute('viewBox', `0 0 ${W} ${H}`); Y = F.map(f => { const r = f[1] / f[2], h = Math.min(H, W / r), w = h * r; return [(W - w) / 2, (H - h) / 2, w, h]; }); };
-    const put = (e, n, [x, y, w, h], dy, z) => { const r = F[n][1] / F[n][2], k = Math.max(w / r, h) * z, a = k * r; e.style.display = ''; e.setAttribute('width', a); e.setAttribute('height', k); e.setAttribute('x', x + (w - a) / 2); e.setAttribute('y', y + (h - k) / 2 + dy); };
-    const go = T => { const i = Math.floor(T / KEEP) % F.length, t = T % KEEP, j = (i + 1) % F.length, e = seg(t, KEEP - MOVE, KEEP), f = Y[i].map((v, n) => mix(v, Y[j][n], e)), R = Math.min(f[2], f[3]) * .07, p = shape(...f, R); fr.setAttribute('d', p); cf.setAttribute('d', p); fr.style.fill = rgb(blend(C[i], C[j], e)); im.forEach((m, n) => { if (n !== i && !(n === j && e > 0)) m.style.display = 'none'; }); put(im[i], i, f, -e * f[3] * .18, 1); if (e > 0) { put(im[j], j, f, (1 - e) * f[3], 1); im[i].after(im[j]); }
-      const en = root.lang === 'en', A = F[e > .5 ? j : i], set = (o, v) => { if (o.textContent !== v) o.textContent = v; }; set(rt, A[3]); set(nt, en ? A[5] : A[4]); set(sz, A[6]); };
-    let T = 0, on = false, last = 0; const tick = n => { if (!on) return; if (!still && !s.held) { T = (T + Math.min(.05, (n - last) / 1000)) % RUN; go(T); } last = n; requestAnimationFrame(tick); }; s.seek = t => { T = t; go(t); };
-    fit(); go(0); new ResizeObserver(() => { fit(); go(T); }).observe(s); new IntersectionObserver(([e]) => { if (e.isIntersecting && !on) { on = true; last = performance.now(); requestAnimationFrame(tick); } else if (!e.isIntersecting) on = false; }, { threshold: .1 }).observe(s);
+    const s = $('.gs'); if (!s) return; const F = JSON.parse(s.dataset.t), fl = $('.fl', s), fo = $('.fo', s), po = $$('.po', s), rt = $('.gsr'), nt = $('.gsn'), zt = $('.gsz'), st = $$('.gsi li'), KEEP = 6, N = F.length, back = x => 1 + 2.1 * (x - 1) ** 3 + 1.1 * (x - 1) ** 2; let W = 0, H = 0, Y = [];
+    const shape = (x, y, w, h, r) => `M${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${x}V${y + r}Q${x} ${y} ${x + r} ${y}Z`;
+    const S = po.map((v, i) => ({ v, w: F[i][0] * 100, h: F[i][1] * 100, gd: $('.gd', v), ln: $('.ln', v), e: $$('.ct', v).map(c => { const k = c.nextElementSibling; return { c, k, p: c.dataset.k, b: k.dataset.b.split(',').map(Number), m: $('image', c) }; }) }));
+    const fit = () => { W = s.clientWidth; H = s.clientHeight; $('.fd', s).setAttribute('viewBox', `0 0 ${W} ${H}`); Y = F.map(([c, r]) => { const k = Math.min(W / c, H / r), w = k * c, h = k * r; return [(W - w) / 2, (H - h) / 2, w, h, k]; }); S.forEach((o, i) => { const [x, y, w, h] = Y[i]; o.v.style.left = x + 'px'; o.v.style.top = y + 'px'; o.v.style.width = w + 'px'; o.v.style.height = h + 'px'; }); };
+    const text = (e, v) => { if (e.textContent !== v) e.textContent = v; };
+    const go = T => {
+      const i = Math.floor(T / KEEP) % N, t = T % KEEP, j = (i + 1) % N, mv = seg(t, 5.25, KEEP), f = Y[i].map((v, n) => mix(v, Y[j][n], mv)), o = S[i];
+      // the module lines run past the post, to the edge of the stage
+      let d = ''; const a = seg(t, 0, .9, out), k = f[4]; for (let x = f[0] - Math.ceil(f[0] / k) * k; x <= W + .5; x += k) if (x >= -.5) d += `M${x.toFixed(1)} 0V${H}`; for (let y = f[1] - Math.ceil(f[1] / k) * k; y <= H + .5; y += k) if (y >= -.5) d += `M0 ${y.toFixed(1)}H${W}`; fl.setAttribute('d', d); fl.style.opacity = mix(.35, 1, Math.min(1, a + mv)) * (1 - .7 * seg(t, 2.4, 3.2) * (1 - mv));
+      fo.setAttribute('d', shape(f[0] + .6, f[1] + .6, f[2] - 1.2, f[3] - 1.2, Math.min(f[2], f[3]) * .07)); fo.style.opacity = 1 - seg(t, 1.9, 2.3) * (1 - seg(t, 4.9, 5.3));
+      po.forEach((v, n) => v.style.display = n === i && t < 5.5 ? 'block' : 'none');
+      const g = seg(t, 1.75, 2.55) * (1 - seg(t, 4.75, 5.3)); o.gd.setAttribute('d', `M0 ${o.h}V${o.h * (1 - g)}Q${o.w / 2} ${o.h * (1 - g) - o.h * .5 * Math.sin(Math.PI * g)} ${o.w} ${o.h * (1 - g)}V${o.h}Z`);
+      o.ln.style.opacity = .3 * a * (1 - seg(t, 2.5, 3.3)) + .3 * seg(t, 4.6, 5) * (1 - seg(t, 5.2, 5.45));
+      o.e.forEach((e, n) => { const q = n * .09, u = back(seg(t, .75 + q, 1.55 + q, x => x)) * (1 - seg(t, 4.85 + q * .4, 5.3 + q * .4)), L = [0, 0, 100, 100].map((v, m) => mix(v, e.b[m], u)), full = seg(t, 2.15 + q, 2.75 + q) * (1 - seg(t, 4.5, 4.9));
+        e.k.setAttribute('d', shape(L[0], L[1], Math.max(1, L[2]), Math.max(1, L[3]), Math.min(Math.abs(L[2]), Math.abs(L[3])) * (e.p === 'p' ? .1 : e.p === 's' ? .24 : .3))); e.k.style.opacity = seg(t, .55 + q, .75 + q) * (1 - full) * (1 - seg(t, 5.2, 5.45));
+        e.c.style.opacity = full; const c = [e.b[0] + e.b[2] / 2, e.b[1] + e.b[3] / 2]; if (e.p === 'p') { const z = mix(1.14, 1.02, seg(t, 2.1, 5, x => x)); e.m.setAttribute('transform', `translate(${c[0] * (1 - z)} ${c[1] * (1 - z)}) scale(${z})`); } else if (e.p === 's') { const r = Math.sin((t - 2.6) * 1.5 + n * .9) * 7 * full; e.m.setAttribute('transform', `rotate(${r} ${c[0]} ${c[1]})`); } else e.c.setAttribute('transform', `translate(0 ${(1 - seg(t, 2.15 + q, 2.85 + q, out)) * 46})`); });
+      const A = F[mv > .5 ? j : i], h = t < .7 || t > 5.35 ? 0 : t < 2.3 || t > 4.75 ? 1 : 2; st.forEach((e, n) => e.classList.toggle('on', n === h)); text(rt, A[2]); text(nt, root.lang === 'en' ? A[4] : A[3]); text(zt, A[5]);
+    };
+    let T = 0, on = false, last = 0; const tick = n => { if (!on) return; if (!still && !s.held) { T = (T + Math.min(.05, (n - last) / 1000)) % (KEEP * N); go(T); } last = n; requestAnimationFrame(tick); }; s.seek = t => { s.held = true; T = t; go(t); };
+    fit(); go(T = still ? 4 : 0); new ResizeObserver(() => { fit(); go(T); }).observe(s); new IntersectionObserver(([e]) => { if (e.isIntersecting && !on) { on = true; last = performance.now(); requestAnimationFrame(tick); } else if (!e.isIntersecting) on = false; }, { threshold: .1 }).observe(s);
   })();
   // ---- Pins with weight: they fall, pile up, answer the scroll, and can be picked up and thrown
   (() => {
