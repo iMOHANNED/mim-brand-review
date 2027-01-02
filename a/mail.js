@@ -9,7 +9,7 @@
     try { await load(); } catch { return; } if (!on.size) return; clearTimeout(end);
     if (!run) {
       const ink = getComputedStyle(a).color, w = a.clientWidth, h = a.clientHeight, k = Math.max(w / TW, h / TH), t = TW * k, y = (h - TH * k) / 2, pos = x => ({ backgroundPosition: `0 0, ${x}px ${y}px` });
-      s.background = `linear-gradient(light-dark(rgb(0 0 0/.16),rgb(255 255 255/.2)) 0 0) 0 0/100% 100% no-repeat, url("${SRC}") 0 ${y}px/${t * (N + 1)}px auto no-repeat`; s.setProperty('-webkit-background-clip', 'text'); s.setProperty('background-clip', 'text'); s.outlineColor = ink;
+      s.background = `linear-gradient(light-dark(rgb(0 0 0/.34),rgb(255 255 255/.2)) 0 0) 0 0/100% 100% no-repeat, url("${SRC}") 0 ${y}px/${t * (N + 1)}px auto no-repeat`; s.setProperty('-webkit-background-clip', 'text'); s.setProperty('background-clip', 'text'); s.outlineColor = ink;
       const f = [], rtl = document.documentElement.dir === 'rtl', side = (t - w) / 2, drift = Math.min(side + t * .03, t * .05);
       for (let i = 0; i < N; i++) { f.push({ ...pos(-i * t - side), offset: i / N, easing: 'linear' }, { ...pos(-i * t - side - drift), offset: (i + .66) / N, easing: 'cubic-bezier(.6,0,.2,1)' }); } f.push({ ...pos(-N * t - side), offset: 1 });
       run = a.animate(f, { duration: N * STEP, iterations: Infinity, direction: rtl ? 'reverse' : 'normal' }); run.currentTime = rtl ? STEP * .34 : 0;   // both ways start on a picture at rest
